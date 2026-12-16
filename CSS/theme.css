@@ -1,0 +1,407 @@
+/* ==========================================================================
+   EV Silver Design System — theme.css
+   Strict 5-color palette from design.md:
+     Primary:    #0A0F16
+     Secondary:  #6C7788
+     Tertiary:   #0096FF
+     Neutral:    #EEF1F4
+     Surface:    #FFFFFF (also on-primary)
+   Typography: Outfit (300 display/h1, 400 body, 500 tracked labels).
+   Flat by design. Zero gradients. Single accent (#0096FF).
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap');
+
+:root {
+  /* Exact 5-Color Palette from design.md (Zero additional hues) */
+  --color-primary: #0A0F16;
+  --color-secondary: #6C7788;
+  --color-tertiary: #0096FF;
+  --color-neutral: #EEF1F4;
+  --color-surface: #FFFFFF;
+  --color-on-primary: #FFFFFF;
+
+  /* Structural Hairlines derived purely from Secondary (#6C7788) */
+  --border-subtle: 1px solid rgba(108, 119, 136, 0.24);
+  --border-hairline: 1px solid var(--color-secondary);
+  --border-primary: 1px solid var(--color-primary);
+
+  /* Typography Scale (design.md — Outfit) */
+  --font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --font-display-size: 3.75rem;
+  --font-display-weight: 300;
+  --font-display-tracking: -0.04em;
+
+  --font-h1-size: 2.4rem;
+  --font-h1-weight: 300;
+  --font-h1-tracking: -0.03em;
+
+  --font-h2-size: 1.35rem;
+  --font-h2-weight: 400;
+
+  --font-body-size: 0.95rem;
+  --font-body-line-height: 1.55;
+
+  --font-label-size: 0.72rem;
+  --font-label-weight: 500;
+  --font-label-tracking: 0.18em;
+
+  /* Radii (design.md) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale (design.md) */
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 32px;
+
+  /* Layout */
+  --container-max: 1180px;
+  --topbar-height: 66px;
+}
+
+/* ==========================================================================
+   Typography Primitives
+   ========================================================================== */
+.text-display {
+  font-family: var(--font-family);
+  font-size: var(--font-display-size);
+  font-weight: var(--font-display-weight);
+  letter-spacing: var(--font-display-tracking);
+  line-height: 1.05;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-h1 {
+  font-family: var(--font-family);
+  font-size: var(--font-h1-size);
+  font-weight: var(--font-h1-weight);
+  letter-spacing: var(--font-h1-tracking);
+  line-height: 1.18;
+  color: var(--color-primary);
+}
+
+.text-h2 {
+  font-family: var(--font-family);
+  font-size: var(--font-h2-size);
+  font-weight: var(--font-h2-weight);
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+  color: var(--color-primary);
+}
+
+.text-label {
+  font-family: var(--font-family);
+  font-size: var(--font-label-size);
+  font-weight: var(--font-label-weight);
+  letter-spacing: var(--font-label-tracking);
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.text-muted {
+  color: var(--color-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84em;
+  background-color: var(--color-neutral);
+  border: var(--border-subtle);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+}
+
+/* ==========================================================================
+   Cards (design.md: #FFFFFF surface, #0A0F16 ink, 14px radius, 24px padding)
+   ========================================================================== */
+.card {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border: var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+.card-compact {
+  padding: 18px 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-md);
+  border-bottom: var(--border-subtle);
+}
+
+.card-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* ==========================================================================
+   Buttons — Strict Single-Accent: Voltage Blue (#0096FF) reserved for primary CTA
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 42px;
+  font-family: var(--font-family);
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-tertiary);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Primary CTA (design.md: #0096FF fill, #FFFFFF text, 8px radius, 12px 20px) */
+.btn-primary {
+  background-color: var(--color-tertiary);
+  color: var(--color-on-primary);
+  border-color: var(--color-tertiary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+/* Secondary Outlined Button (strictly Primary + Secondary + Surface) */
+.btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border-color: var(--color-secondary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-neutral);
+  border-color: var(--color-primary);
+}
+
+/* Ghost Button */
+.btn-ghost {
+  background-color: transparent;
+  color: var(--color-secondary);
+  border-color: transparent;
+  min-height: 36px;
+  padding: 8px 12px;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--color-neutral);
+  color: var(--color-primary);
+}
+
+/* Destructive / Deactivate Outline Button (strictly Primary — zero off-palette hues) */
+.btn-danger-outline {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 7px 14px;
+  font-size: 0.74rem;
+}
+
+.btn-block {
+  width: 100%;
+  min-height: 46px;
+}
+
+/* ==========================================================================
+   Inputs & Form Controls
+   ========================================================================== */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-family: var(--font-family);
+  font-size: var(--font-label-size);
+  font-weight: var(--font-label-weight);
+  letter-spacing: var(--font-label-tracking);
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.form-control,
+.form-select,
+.form-textarea {
+  width: 100%;
+  min-height: 42px;
+  font-family: var(--font-family);
+  font-size: var(--font-body-size);
+  font-weight: 400;
+  color: var(--color-primary);
+  background-color: var(--color-surface);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 13px;
+  line-height: 1.4;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.form-control::placeholder,
+.form-textarea::placeholder {
+  color: var(--color-secondary);
+  opacity: 0.72;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-tertiary);
+}
+
+.form-control:disabled,
+.form-select:disabled,
+.form-textarea:disabled {
+  background-color: var(--color-neutral);
+  color: var(--color-secondary);
+  cursor: not-allowed;
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 82px;
+}
+
+.form-hint {
+  font-size: 0.8rem;
+  color: var(--color-secondary);
+}
+
+/* ==========================================================================
+   Badges (Strict 5-Color EV Silver Hierarchy)
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-family);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.badge-active,
+.badge-open {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.badge-completed,
+.badge-neutral {
+  background-color: var(--color-neutral);
+  color: var(--color-primary);
+  border-color: rgba(108, 119, 136, 0.24);
+}
+
+.badge-adjusted,
+.badge-muted {
+  background-color: var(--color-surface);
+  color: var(--color-secondary);
+  border-color: var(--color-secondary);
+}
+
+.badge-error,
+.badge-stale,
+.badge-inactive {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+/* ==========================================================================
+   Alerts & Banners (Strict 5-Color Palette)
+   ========================================================================== */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: var(--border-subtle);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.alert-info,
+.alert-neutral {
+  background-color: var(--color-neutral);
+  border-color: rgba(108, 119, 136, 0.28);
+  color: var(--color-primary);
+}
+
+.alert-error {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.alert strong {
+  font-weight: 600;
+}

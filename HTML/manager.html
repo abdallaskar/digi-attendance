@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NanoDegree Academic Director Dashboard — Digi Attendance</title>
+  <meta name="theme-color" content="#0A0F16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Digi Attendance" />
+  <meta name="msapplication-TileColor" content="#0A0F16" />
+  <meta name="msapplication-TileImage" content="../icons/windows/Square150x150Logo.scale-100.png" />
+  <meta name="msapplication-config" content="../browserconfig.xml" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/ios/32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="../icons/ios/16.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/android/launchericon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/ios/180.png" />
+  <link rel="apple-touch-icon" sizes="167x167" href="../icons/ios/167.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="../icons/ios/152.png" />
+  <link rel="apple-touch-icon" sizes="120x120" href="../icons/ios/120.png" />
+  <link rel="stylesheet" href="../CSS/theme.css" />
+  <link rel="stylesheet" href="../CSS/main.css" />
+</head>
+<body data-page="manager">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark brand-mark-logo">
+          <img src="../icons/android/launchericon-192x192.png" alt="Digi Attendance Logo" class="brand-logo-img" />
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">Digi Attendance</span>
+          <span class="brand-subtitle">Management &amp; Operations</span>
+        </div>
+      </div>
+
+      <div class="topbar-meta">
+        <button type="button" id="pwaInstallBtn" class="btn btn-secondary btn-sm" hidden>Install App</button>
+        <span id="networkStatusPill" class="network-pill" aria-live="polite">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span id="networkStatusText">Online</span>
+        </span>
+
+        <div class="user-chip">
+          <div class="user-chip-info">
+            <span id="topbarUserName" class="user-chip-name">Loading...</span>
+            <span id="topbarUserRole" class="user-chip-role">NanoDegree Academic Director</span>
+          </div>
+          <button type="button" id="openChangePasswordBtn" class="btn btn-secondary btn-sm">Change Password</button>
+          <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-nav-bar" aria-label="Dashboard Sections">
+    <div class="tab-nav-inner" role="tablist">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="logs">
+        Dashboard
+        <span id="tabLogsCount" class="tab-count">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="overview">
+        Live Team Overview
+        <span id="tabLiveCount" class="tab-count">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="my-attendance">
+        My Attendance
+      </button>
+      <button type="button" id="usersTabBtn" class="tab-btn" role="tab" aria-selected="false" data-tab="users" hidden>
+        User Management
+        <span id="tabUsersCount" class="tab-count">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <div id="firebaseConfigBanner" class="alert alert-info" role="status" hidden>
+      <div>
+        <strong>Firebase setup pending:</strong> Add your Firebase credentials to <code>.env</code> and run
+        <code>node scripts/generate-env.mjs</code> to activate real-time team monitoring, audited record editing, and user management.
+        <a href="../index.html" style="margin-left: 8px;">Return to Sign In</a>
+      </div>
+    </div>
+
+    <div id="pageLoadingState" class="card page-loading">
+      Verifying management permissions and subscribing to live Firestore feeds...
+    </div>
+
+    <div id="managerContent" hidden>
+      <!-- ================================================================
+           TAB 1: DASHBOARD (KPIs, Interactive Charts, Member Summary & Logs)
+           ================================================================ -->
+      <section id="panel-logs" class="tab-panel" role="tabpanel">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <span class="text-label">Team Overview &amp; Analytics</span>
+            <h1 class="text-h1">Dashboard</h1>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" id="exportSummaryCsvBtn" class="btn btn-secondary">
+              Export Summary by Member CSV
+            </button>
+            <button type="button" id="exportLogsCsvBtn" class="btn btn-primary">
+              Export Session Logs CSV
+            </button>
+          </div>
+        </div>
+
+        <section class="card card-compact">
+          <div class="toolbar" style="border-bottom: none; padding-bottom: 0; margin-bottom: 0;">
+            <div class="filters-grid">
+              <div class="form-group filter-field">
+                <label for="mgrFilterMember" class="form-label">Member</label>
+                <select id="mgrFilterMember" class="form-select">
+                  <option value="">All Academic Supervisors &amp; Heads of Track</option>
+                </select>
+              </div>
+
+              <div class="form-group filter-field">
+                <label for="mgrFilterPeriodMode" class="form-label">Date Filter</label>
+                <select id="mgrFilterPeriodMode" class="form-select">
+                  <option value="month">By Month</option>
+                  <option value="range">Custom Date Range</option>
+                  <option value="all">All Time</option>
+                </select>
+              </div>
+
+              <div id="mgrFilterMonthWrap" class="form-group filter-field">
+                <label for="mgrFilterMonth" class="form-label">Month</label>
+                <input id="mgrFilterMonth" type="month" class="form-control" />
+              </div>
+
+              <div id="mgrFilterStartWrap" class="form-group filter-field" hidden>
+                <label for="mgrFilterStart" class="form-label">Start Date</label>
+                <input id="mgrFilterStart" type="date" class="form-control" />
+              </div>
+
+              <div id="mgrFilterEndWrap" class="form-group filter-field" hidden>
+                <label for="mgrFilterEnd" class="form-label">End Date</label>
+                <input id="mgrFilterEnd" type="date" class="form-control" />
+              </div>
+
+              <div class="form-group filter-field">
+                <label for="mgrFilterStatus" class="form-label">Status</label>
+                <select id="mgrFilterStatus" class="form-select">
+                  <option value="">All Statuses</option>
+                  <option value="open">Open</option>
+                  <option value="completed">Completed</option>
+                  <option value="adjusted">Adjusted</option>
+                </select>
+              </div>
+
+              <div class="form-group filter-field">
+                <label for="mgrFilterWorkMode" class="form-label">Work Mode</label>
+                <select id="mgrFilterWorkMode" class="form-select">
+                  <option value="">All Modes</option>
+                  <option value="On-site">On-site (Offline)</option>
+                  <option value="Online">Online</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="toolbar-actions">
+              <button type="button" id="mgrFilterResetBtn" class="btn btn-secondary btn-sm">Reset Filters</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="kpi-grid" aria-label="Filtered Dashboard Totals">
+          <div class="card card-compact kpi-card kpi-card-total">
+            <span class="text-label">Total Days (Offline + Online)</span>
+            <span id="dashKpiTotalDays" class="kpi-value">0 days</span>
+            <span id="dashKpiTotalDaysSub" class="kpi-sub">0 offline · 0 online</span>
+          </div>
+          <div class="card card-compact kpi-card kpi-card-total">
+            <span class="text-label">Total Hours (Offline + Online)</span>
+            <span id="dashKpiTotalHours" class="kpi-value">0h 00m</span>
+            <span id="dashKpiTotalHoursSub" class="kpi-sub">0h 00m offline · 0h 00m online</span>
+          </div>
+          <div class="card card-compact kpi-card">
+            <span class="text-label">Active Team Roster</span>
+            <span id="dashKpiMembers" class="kpi-value">0</span>
+            <span id="dashKpiMembersSub" class="kpi-sub">Academic Supervisors &amp; Heads of Track</span>
+          </div>
+          <div class="card card-compact kpi-card">
+            <span class="text-label">Approved Sessions</span>
+            <span id="dashKpiSessions" class="kpi-value">0</span>
+            <span id="dashKpiSessionsSub" class="kpi-sub">Avg 0h 00m / session</span>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <section class="card chart-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="text-label">Interactive Comparison</span>
+                <h2 class="text-h2">Team Breakdown by Member</h2>
+              </div>
+              <div class="chart-toggle" role="group" aria-label="Member chart metric">
+                <button type="button" class="chart-toggle-btn is-active" data-member-metric="hours">Hours</button>
+                <button type="button" class="chart-toggle-btn" data-member-metric="days">Days</button>
+              </div>
+            </div>
+            <div class="chart-legend">
+              <span class="chart-legend-item"><span class="legend-swatch is-offline"></span>On-site (Offline)</span>
+              <span class="chart-legend-item"><span class="legend-swatch is-online"></span>Online</span>
+              <span class="chart-legend-hint">Click a member bar to filter</span>
+            </div>
+            <div id="dashMemberChart" class="bar-chart-wrap"></div>
+          </section>
+
+          <section class="card chart-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="text-label">Interactive Analytics</span>
+                <h2 id="dashSecondChartTitle" class="text-h2">Offline vs. Online Share</h2>
+              </div>
+              <div class="chart-toggle" role="group" aria-label="Analytics chart view">
+                <button type="button" class="chart-toggle-btn is-active" data-analytics-view="split">Mode Split</button>
+                <button type="button" class="chart-toggle-btn" data-analytics-view="trend">Daily Trend</button>
+              </div>
+            </div>
+            <div id="dashAnalyticsChart" class="analytics-chart-wrap"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="text-label">Academic Supervisors &amp; Heads of Track</span>
+              <h2 class="text-h2">Member Attendance Summary</h2>
+            </div>
+            <span id="mgrSummaryPeriodBadge" class="badge badge-completed">Current Month</span>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom: 24px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Offline Days</th>
+                  <th>Offline Hours</th>
+                  <th>Online Days</th>
+                  <th>Online Hours</th>
+                  <th>Total Days</th>
+                  <th>Total Hours</th>
+                </tr>
+              </thead>
+              <tbody id="mgrMemberSummaryBody"></tbody>
+            </table>
+          </div>
+
+          <div id="mgrFilteredSummaryBar" class="alert alert-neutral" style="margin-bottom: 16px;"></div>
+
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="text-label">Session Audit Log</span>
+              <h2 class="text-h2">Attendance Logs</h2>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date (Cairo)</th>
+                  <th>Member</th>
+                  <th>Check-In</th>
+                  <th>Check-Out</th>
+                  <th>Duration</th>
+                  <th>Work Mode</th>
+                  <th>Status</th>
+                  <th>Location</th>
+                  <th>Notes &amp; Audit</th>
+                </tr>
+              </thead>
+              <tbody id="mgrLogsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================================================================
+           TAB 2: LIVE TEAM OVERVIEW (Only Currently Active Open Sessions)
+           ================================================================ -->
+      <section id="panel-overview" class="tab-panel" role="tabpanel" hidden>
+        <div class="page-header">
+          <div class="page-header-copy">
+            <span class="text-label">Real-Time Operations</span>
+            <h1 class="text-h1">Live Team Overview</h1>
+          </div>
+          <button type="button" id="overviewGoToLogsBtn" class="btn btn-primary">
+            Open Dashboard &amp; Export CSV
+          </button>
+        </div>
+
+        <div id="mgrStaleAlert" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="kpi-grid">
+          <div class="card card-compact kpi-card">
+            <span class="text-label">Currently Checked In</span>
+            <span id="mgrKpiCheckedIn" class="kpi-value">0</span>
+            <span class="kpi-sub">Active open sessions right now</span>
+          </div>
+          <div class="card card-compact kpi-card">
+            <span class="text-label">Checked Out</span>
+            <span id="mgrKpiCheckedOut" class="kpi-value">0</span>
+            <span class="kpi-sub">Active members off session</span>
+          </div>
+          <div class="card card-compact kpi-card kpi-card-total">
+            <span class="text-label">Total Team Days</span>
+            <span id="mgrKpiTotalDays" class="kpi-value">0 days</span>
+            <span id="mgrKpiTotalDaysSub" class="kpi-sub">0 offline · 0 online</span>
+          </div>
+          <div class="card card-compact kpi-card kpi-card-total">
+            <span class="text-label">Total Team Hours</span>
+            <span id="mgrKpiMonthHours" class="kpi-value">0h 00m</span>
+            <span id="mgrKpiMonthHoursSub" class="kpi-sub">0h 00m offline · 0h 00m online</span>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="text-label">Active Open Sessions Now</span>
+              <h2 class="text-h2">Currently Checked-In Team</h2>
+            </div>
+            <div class="filters-grid" style="justify-content: flex-end; flex: 0 1 auto;">
+              <div class="form-group filter-field" style="min-width: 170px;">
+                <label for="rosterSearch" class="form-label">Search Member</label>
+                <input id="rosterSearch" type="search" class="form-control" placeholder="Filter by name..." />
+              </div>
+              <div class="form-group filter-field" style="min-width: 195px;">
+                <label for="rosterStatusFilter" class="form-label">Session Filter</label>
+                <select id="rosterStatusFilter" class="form-select">
+                  <option value="all">All Active Open Now</option>
+                  <option value="stale">Stale Open (&gt;16h)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="liveRosterGrid" class="roster-grid"></div>
+        </section>
+      </section>
+
+      <!-- ================================================================
+           TAB 3: MY ATTENDANCE (Optional Personal Check-In for Manager/Admin)
+           ================================================================ -->
+      <section id="panel-my-attendance" class="tab-panel" role="tabpanel" hidden>
+        <div class="page-header">
+          <div class="page-header-copy">
+            <span class="text-label">Personal Attendance (Optional)</span>
+            <h1 class="text-h1">My Daily Check-In &amp; History</h1>
+          </div>
+          <span class="badge badge-completed">7 Days / Week Available</span>
+        </div>
+
+        <div id="personalAttendanceRoot" class="tab-panel"></div>
+      </section>
+
+      <!-- ================================================================
+           TAB 4: USER MANAGEMENT (Admin Role Only)
+           ================================================================ -->
+      <section id="panel-users" class="tab-panel" role="tabpanel" hidden>
+        <div class="page-header">
+          <div class="page-header-copy">
+            <span class="text-label">Administration &amp; RBAC</span>
+            <h1 class="text-h1">User Management</h1>
+          </div>
+          <button type="button" id="openAddUserModalBtn" class="btn btn-primary">
+            Add Team Member
+          </button>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="text-label">Directory</span>
+              <h2 class="text-h2">Team Accounts</h2>
+            </div>
+            <p class="text-muted">
+              Deactivating an account blocks sign-in while preserving all historical attendance logs.
+            </p>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Full Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Created (Cairo)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       MODAL 1: EDIT / CLOSE ATTENDANCE SESSION (Audited)
+       ====================================================================== -->
+  <div id="editLogModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editLogModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="text-label">Audited Adjustment &middot; Africa/Cairo</span>
+          <h2 id="editLogModalTitle" class="text-h2" style="margin-top: 4px;">Edit / Close Session</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="editLogModal">Close</button>
+      </div>
+
+      <form id="editLogForm" class="modal-body" novalidate>
+        <input type="hidden" id="editLogId" />
+
+        <div id="editLogMemberBanner" class="alert alert-neutral"></div>
+        <div id="editLogError" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="modal-form-grid">
+          <div class="form-group">
+            <label for="editCheckInDate" class="form-label">Check-In Date (Cairo)</label>
+            <input id="editCheckInDate" type="date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="editCheckInTime" class="form-label">Check-In Time (Cairo)</label>
+            <input id="editCheckInTime" type="time" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="modal-form-grid">
+          <div class="form-group">
+            <label for="editCheckOutDate" class="form-label">Check-Out Date (Cairo)</label>
+            <input id="editCheckOutDate" type="date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="editCheckOutTime" class="form-label">Check-Out Time (Cairo)</label>
+            <input id="editCheckOutTime" type="time" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="alert alert-neutral">
+          <span>Calculated Duration (Africa/Cairo):</span>
+          <strong id="editDurationPreview" class="tabular-nums">0h 00m</strong>
+        </div>
+
+        <div class="form-group">
+          <label for="editWorkMode" class="form-label">Work Mode</label>
+          <select id="editWorkMode" class="form-select" required>
+            <option value="On-site">On-site (Offline)</option>
+            <option value="Online">Online</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="editNotes" class="form-label">Session Notes (Optional)</label>
+          <input id="editNotes" type="text" class="form-control" maxlength="240" placeholder="Optional session context" />
+        </div>
+
+        <div class="form-group">
+          <label for="editReason" class="form-label">Audit Edit Reason (Required)</label>
+          <textarea
+            id="editReason"
+            class="form-textarea"
+            maxlength="300"
+            placeholder="Explain why this session is being closed or corrected..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="editLogModal">Cancel</button>
+          <button type="submit" id="editLogSubmitBtn" class="btn btn-primary">Save Audited Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: ADD TEAM MEMBER (Admin Only — Secondary Firebase App)
+       ====================================================================== -->
+  <div id="addUserModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addUserModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="text-label">User Provisioning</span>
+          <h2 id="addUserModalTitle" class="text-h2" style="margin-top: 4px;">Add Team Member</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="addUserModal">Close</button>
+      </div>
+
+      <form id="addUserForm" class="modal-body" novalidate>
+        <div id="addUserError" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="form-group">
+          <label for="newUserName" class="form-label">Full Name</label>
+          <input id="newUserName" type="text" class="form-control" placeholder="e.g. Dr. Rania Hassan" required />
+        </div>
+
+        <div class="form-group">
+          <label for="newUserEmail" class="form-label">Email Address</label>
+          <input id="newUserEmail" type="email" class="form-control" autocomplete="email" placeholder="member@institution.edu" required />
+        </div>
+
+        <div class="modal-form-grid">
+          <div class="form-group">
+            <label for="newUserRole" class="form-label">Role</label>
+            <select id="newUserRole" class="form-select" required>
+              <option value="member">Academic Supervisor</option>
+              <option value="track_head">Head of Track</option>
+              <option value="manager">NanoDegree Academic Director</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newUserPassword" class="form-label">Initial Password</label>
+            <input id="newUserPassword" type="password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Min. 6 characters" required />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="newUserSendReset" type="checkbox" checked />
+          <span>Send password reset email so the member can set their own password</span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="addUserModal">Cancel</button>
+          <button type="submit" id="addUserSubmitBtn" class="btn btn-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: EDIT TEAM MEMBER (Admin Only)
+       ====================================================================== -->
+  <div id="editUserModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editUserModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="text-label">Account Details</span>
+          <h2 id="editUserModalTitle" class="text-h2" style="margin-top: 4px;">Edit Team Member</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="editUserModal">Close</button>
+      </div>
+
+      <form id="editUserForm" class="modal-body" novalidate>
+        <input type="hidden" id="editUserId" />
+        <div id="editUserError" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="form-group">
+          <label for="editUserEmail" class="form-label">Email Address</label>
+          <input id="editUserEmail" type="email" class="form-control" disabled />
+        </div>
+
+        <div class="form-group">
+          <label for="editUserName" class="form-label">Full Name</label>
+          <input id="editUserName" type="text" class="form-control" required />
+        </div>
+
+        <div class="form-group">
+          <label for="editUserRole" class="form-label">Role</label>
+          <select id="editUserRole" class="form-select" required>
+            <option value="member">Academic Supervisor</option>
+            <option value="track_head">Head of Track</option>
+            <option value="manager">NanoDegree Academic Director</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="editUserModal">Cancel</button>
+          <button type="submit" id="editUserSubmitBtn" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 4: CHANGE PASSWORD (All Signed-In Roles)
+       ====================================================================== -->
+  <div id="changePasswordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="text-label">Account Security</span>
+          <h2 id="changePasswordTitle" class="text-h2" style="margin-top: 4px;">Change Password</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-password-modal aria-label="Close modal">Close</button>
+      </div>
+
+      <form id="changePasswordForm" class="modal-body" novalidate>
+        <div id="changePasswordError" class="alert alert-error" role="alert" hidden></div>
+
+        <div class="form-group">
+          <label for="currentPasswordInput" class="form-label">Current Password</label>
+          <input
+            id="currentPasswordInput"
+            type="password"
+            class="form-control"
+            autocomplete="current-password"
+            placeholder="Enter your current password"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="newPasswordInput" class="form-label">New Password</label>
+          <input
+            id="newPasswordInput"
+            type="password"
+            class="form-control"
+            autocomplete="new-password"
+            minlength="6"
+            placeholder="Minimum 6 characters"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPasswordInput" class="form-label">Confirm New Password</label>
+          <input
+            id="confirmPasswordInput"
+            type="password"
+            class="form-control"
+            autocomplete="new-password"
+            minlength="6"
+            placeholder="Re-enter your new password"
+            required
+          />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-password-modal>Cancel</button>
+          <button type="submit" id="changePasswordSubmitBtn" class="btn btn-primary">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  <div id="dashChartTooltip" class="vh-tooltip" role="tooltip" hidden></div>
+
+  <script type="module" src="../JAVASCRIPT/pwa.js"></script>
+  <script type="module" src="../JAVASCRIPT/app.js"></script>
+</body>
+</html>

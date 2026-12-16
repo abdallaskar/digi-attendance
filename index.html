@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Digi Attendance</title>
+  <meta name="theme-color" content="#0A0F16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Digi Attendance" />
+  <meta name="msapplication-TileColor" content="#0A0F16" />
+  <meta name="msapplication-TileImage" content="./icons/windows/Square150x150Logo.scale-100.png" />
+  <meta name="msapplication-config" content="./browserconfig.xml" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/ios/32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/ios/16.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/android/launchericon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/ios/180.png" />
+  <link rel="apple-touch-icon" sizes="167x167" href="./icons/ios/167.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="./icons/ios/152.png" />
+  <link rel="apple-touch-icon" sizes="120x120" href="./icons/ios/120.png" />
+  <link rel="stylesheet" href="./CSS/theme.css" />
+  <link rel="stylesheet" href="./CSS/main.css" />
+</head>
+<body data-page="login">
+  <div class="auth-layout">
+    <header class="auth-header">
+      <div class="brand">
+        <span class="brand-mark brand-mark-logo">
+          <img src="./icons/android/launchericon-192x192.png" alt="Digi Attendance Logo" class="brand-logo-img" />
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">Digi Attendance</span>
+          <span class="brand-subtitle">Academic Team System</span>
+        </div>
+      </div>
+      <button type="button" id="pwaInstallBtn" class="btn btn-secondary btn-sm" hidden>Install App</button>
+    </header>
+
+    <main class="auth-main">
+      <div id="firebaseConfigBanner" class="alert alert-info" role="status" hidden>
+        <div>
+          <strong>Firebase setup pending:</strong> Add your Firebase Web App credentials to
+          <code>.env</code> and run <code>node scripts/generate-env.mjs</code> (or configure GitHub Secrets) to enable live sign-in and Firestore sync.
+        </div>
+      </div>
+
+      <section class="card auth-card" aria-labelledby="loginHeading">
+        <div class="auth-card-head">
+          <h1 id="loginHeading" class="text-h1">Sign in to continue</h1>
+        </div>
+
+        <div id="loginErrorBox" class="alert alert-error" role="alert" style="margin-bottom: 18px;" hidden></div>
+
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="loginEmail" class="form-label">Email Address</label>
+            <input
+              id="loginEmail"
+              name="email"
+              type="email"
+              class="form-control"
+              placeholder="name@institution.edu"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="auth-actions-row">
+              <label for="loginPassword" class="form-label">Password</label>
+              <button type="button" id="openResetModalBtn" class="text-link-btn">
+                Forgot password?
+              </button>
+            </div>
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              class="form-control"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block" style="margin-top: 6px;">
+            Sign In
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="auth-footer">
+      Digi Attendance
+    </footer>
+  </div>
+
+  <!-- Password Reset Modal -->
+  <div id="resetPasswordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="text-label">Account Recovery</span>
+          <h2 id="resetModalTitle" class="text-h2" style="margin-top: 4px;">Reset Password</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-reset-modal aria-label="Close modal">
+          Close
+        </button>
+      </div>
+
+      <form id="resetPasswordForm" class="modal-body" novalidate>
+        <p class="text-muted">
+          Enter your registered email address. If an active account matches, Firebase will send a password reset link.
+        </p>
+
+        <div id="resetFeedback" class="alert" role="status" hidden></div>
+
+        <div class="form-group">
+          <label for="resetEmail" class="form-label">Email Address</label>
+          <input
+            id="resetEmail"
+            type="email"
+            class="form-control"
+            placeholder="name@institution.edu"
+            required
+          />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-reset-modal>Cancel</button>
+          <button type="submit" id="resetSubmitBtn" class="btn btn-primary">Send Reset Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./JAVASCRIPT/pwa.js"></script>
+  <script type="module" src="./JAVASCRIPT/auth.js"></script>
+</body>
+</html>

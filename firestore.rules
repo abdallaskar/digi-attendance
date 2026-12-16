@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasProfile() {
+      return isSignedIn() && exists(userDocPath(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(userDocPath(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return hasProfile() && getUserData().isActive == true;
+    }
+
+    function isManagerOrAdmin() {
+      return isActiveUser() && (getUserData().role == 'manager' || getUserData().role == 'admin');
+    }
+
+    function isAdmin() {
+      return isActiveUser() && getUserData().role == 'admin';
+    }
+
+    function isValidRole(role) {
+      return role in ['member', 'track_head', 'manager', 'admin'];
+    }
+
+    function isValidWorkMode(mode) {
+      return mode in ['On-site', 'Online'];
+    }
+
+    function isValidLocationOrNull(loc) {
+      return loc == null || (
+        loc is map
+        && loc.lat is number
+        && loc.lng is number
+        && loc.lat >= -90 && loc.lat <= 90
+        && loc.lng >= -180 && loc.lng <= 180
+      );
+    }
+
+    // =========================================================================
+    // users Collection
+    // =========================================================================
+    match /users/{userId} {
+      // Signed-in users can read their own profile (so deactivated status is clearly surfaced),
+      // while active Managers and Admins can read the full team directory.
+      allow read: if (isSignedIn() && request.auth.uid == userId) || isManagerOrAdmin();
+
+      // Only active Admins can create user profiles.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['name', 'email', 'role', 'isActive', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && isValidRole(request.resource.data.role)
+        && request.resource.data.isActive is bool
+        && request.resource.data.createdAt is string;
+
+      // Only active Admins can edit user name, role, or isActive status (email remains immutable).
+      allow update: if isAdmin()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.email == resource.data.email
+        && isValidRole(request.resource.data.role)
+        && request.resource.data.isActive is bool;
+
+      // Never hard-delete user profiles so historical attendance logs keep referential integrity.
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // attendance_logs Collection
+    // =========================================================================
+    match /attendance_logs/{logId} {
+      // Active members read only their own logs; active Managers & Admins read all logs.
+      allow read: if (isActiveUser() && resource.data.userId == request.auth.uid)
+        || isManagerOrAdmin();
+
+      // Any active user can start an open session (On-site or Online) OR log a completed past Online session.
+      allow create: if isActiveUser()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.timezone == 'Africa/Cairo'
+        && request.resource.data.checkIn is string
+        && request.resource.data.date is string
+        && isValidWorkMode(request.resource.data.workMode)
+        && request.resource.data.editedBy == null
+        && request.resource.data.editReason == null
+        && (!('checkInLocation' in request.resource.data) || isValidLocationOrNull(request.resource.data.checkInLocation))
+        && (!('checkOutLocation' in request.resource.data) || isValidLocationOrNull(request.resource.data.checkOutLocation))
+        && (
+          (
+            request.resource.data.status == 'open'
+            && request.resource.data.checkOut == null
+            && request.resource.data.durationMinutes == 0
+          ) || (
+            request.resource.data.workMode == 'Online'
+            && request.resource.data.status == 'completed'
+            && request.resource.data.checkOut is string
+            && request.resource.data.durationMinutes is number
+            && request.resource.data.durationMinutes > 0
+          )
+        );
+
+      // Two allowed update paths:
+      // 1) Active owner closes their own currently open session (cannot edit after closing).
+      // 2) Active Manager or Admin performs an audited edit/close with mandatory editReason.
+      allow update: if (
+          isActiveUser()
+          && resource.data.userId == request.auth.uid
+          && resource.data.status == 'open'
+          && request.resource.data.status == 'completed'
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.checkIn == resource.data.checkIn
+          && request.resource.data.date == resource.data.date
+          && request.resource.data.timezone == 'Africa/Cairo'
+          && request.resource.data.workMode == resource.data.workMode
+          && request.resource.data.checkOut is string
+          && request.resource.data.durationMinutes is number
+          && request.resource.data.durationMinutes >= 0
+          && request.resource.data.editedBy == null
+          && request.resource.data.editReason == null
+          && (!('checkOutLocation' in request.resource.data) || isValidLocationOrNull(request.resource.data.checkOutLocation))
+        ) || (
+          isManagerOrAdmin()
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.timezone == 'Africa/Cairo'
+          && request.resource.data.status == 'adjusted'
+          && isValidWorkMode(request.resource.data.workMode)
+          && request.resource.data.checkIn is string
+          && request.resource.data.checkOut is string
+          && request.resource.data.date is string
+          && request.resource.data.durationMinutes is number
+          && request.resource.data.durationMinutes > 0
+          && request.resource.data.editedBy is string
+          && request.resource.data.editedBy.size() > 0
+          && request.resource.data.editReason is string
+          && request.resource.data.editReason.size() > 0
+        );
+
+      // Attendance logs are immutable audit records and cannot be deleted from clients.
+      allow delete: if false;
+    }
+  }
+}
